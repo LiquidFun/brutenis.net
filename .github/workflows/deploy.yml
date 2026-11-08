@@ -3,8 +3,9 @@ name: Deploy to Hetzner
 on:
   push:
     branches: [main, upgrades]
-  # A new release of the Chult journal (LiquidFun/chult-journal) needs a rebuild but no commit here: Actions → Run
-  # workflow. (The prebuild step downloads the latest release.)
+  # A new release of the Chult journal (LiquidFun/chult-journal) needs a rebuild but no commit here: its release
+  # workflow starts this one (secret BRUTENIS_DEPLOY_TOKEN there), or Actions → Run workflow by hand. (The prebuild step
+  # downloads the latest release.)
   workflow_dispatch:
 
 concurrency:
