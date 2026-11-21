@@ -2,10 +2,12 @@
 /**
  * The blog listing, shared by / and /blog, which render the same thing.
  *
- * Besides the posts it carries one aggregate entry for the CTF writeups: they
- * used to have their own nav tab, and now the whole collection appears here as a
- * single card that opens /ctf.
+ * Besides the posts it carries entries that open something else instead of a
+ * post: the CTF writeups, which used to have their own nav tab and now appear
+ * here as a single card that opens /ctf, and Oliver's Chult Journal at /chult/.
  */
+import { existsSync, readFileSync } from "node:fs";
+import type { ComponentProps } from "astro/types";
 import PostCard from "./PostCard.astro";
 import TagCloud from "./TagCloud.astro";
 import { getCollection } from "astro:content";
@@ -26,39 +28,69 @@ const events = [...new Set(writeups.map((w) => w.data.event))].sort((a, b) => {
 });
 const latestEventYear = Math.max(0, ...writeups.map((w) => w.data.eventYear ?? 0));
 
-// One sorted list so the CTF card sits among the posts by recency rather than
-// being pinned. It has no publication date of its own, so its newest event year
-// stands in as the sort key.
-const entries: { sortKey: number; post?: (typeof posts)[number]; ctf?: boolean }[] = [
-  ...posts.map((post) => ({ sortKey: post.data.pubDate.valueOf(), post })),
-  ...(writeups.length > 0 ? [{ sortKey: Date.UTC(latestEventYear, 11, 31), ctf: true }] : []),
+// The journal is downloaded by scripts/fetch-chult.mjs, which lets the build go
+// on without it, so the card only appears when /chult/ is actually there. Its
+// blurb is the journal's own meta description, which keeps the session count
+// in step with each new release.
+const CHULT_INDEX = "public/chult/index.html";
+const chultHtml = existsSync(CHULT_INDEX) ? readFileSync(CHULT_INDEX, "utf-8") : undefined;
+const chultDescription =
+  chultHtml?.match(/<meta name="description" content="([^"]*)"/)?.[1] ??
+  "The Tomb of Annihilation campaign, written and drawn in Oliver Lyonbrooke's journal.";
+const chultDate = new Date(Date.UTC(2026, 10, 21));
+
+// One sorted list so the cards that are not posts sit among the posts by
+// recency rather than being pinned. The CTF card has no publication date of its
+// own, so its newest event year stands in as the sort key.
+const entries: { sortKey: number; card: ComponentProps<typeof PostCard> }[] = [
+  ...posts.map((post) => ({
+    sortKey: post.data.pubDate.valueOf(),
+    card: {
+      title: post.data.title,
+      description: post.data.description,
+      pubDate: post.data.pubDate,
+      tags: post.data.tags,
+      slug: post.id,
+      heroImage: post.data.heroImage,
+    },
+  })),
+  ...(writeups.length > 0
+    ? [
+        {
+          sortKey: Date.UTC(latestEventYear, 11, 31),
+          card: {
+            title: "CTF Writeups",
+            description: 'Solutions and writeups from capture-the-flag competitions with team "Never :q!".',
+            meta: `${writeups.length} writeups across ${events.length} ${events.length === 1 ? "event" : "events"}`,
+            href: "/ctf",
+            color: "blue" as const,
+            tags: [],
+          },
+        },
+      ]
+    : []),
+  ...(chultHtml
+    ? [
+        {
+          sortKey: chultDate.valueOf(),
+          card: {
+            title: "Oliver's Chult Journal",
+            description: chultDescription,
+            pubDate: chultDate,
+            href: "/chult/",
+            reload: true,
+            heroImage: "/images/blog/chult.webp",
+            color: "orange" as const,
+            tags: [],
+          },
+        },
+      ]
+    : []),
 ].sort((a, b) => b.sortKey - a.sortKey);
 ---
 
 <h1 class="text-5xl font-heading font-bold text-yarn-coral mb-4">Blog</h1>
 <TagCloud tags={allTags} />
 <div class="grid gap-4">
-  {
-    entries.map((entry) =>
-      entry.post ? (
-        <PostCard
-          title={entry.post.data.title}
-          description={entry.post.data.description}
-          pubDate={entry.post.data.pubDate}
-          tags={entry.post.data.tags}
-          slug={entry.post.id}
-          heroImage={entry.post.data.heroImage}
-        />
-      ) : (
-        <PostCard
-          title="CTF Writeups"
-          description='Solutions and writeups from capture-the-flag competitions with team "Never :q!".'
-          meta={`${writeups.length} writeups across ${events.length} ${events.length === 1 ? "event" : "events"}`}
-          href="/ctf"
-          color="blue"
-          tags={[]}
-        />
-      ),
-    )
-  }
+  {entries.map(({ card }) => <PostCard {...card} />)}
 </div>
