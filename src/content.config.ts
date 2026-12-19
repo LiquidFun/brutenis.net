@@ -105,6 +105,8 @@ const photos = defineCollection({
     order: z.number(),
     /** Album cover in Immich; "" when it named none. See PhotoAlbum.coverId. */
     coverId: z.string().default(""),
+    /** Slider captions, for an album that pairs photos. See PhotoAlbumSource.slider. */
+    slider: z.object({ shownLabel: z.string(), revealedLabel: z.string() }).optional(),
     photos: z.array(
       z.object({
         id: z.string(),
@@ -122,6 +124,8 @@ const photos = defineCollection({
             settings: z.array(z.string()).default([]),
           })
           .default({}),
+        /** The other half of a slider pair, uncovered over this photo in the lightbox. */
+        reveal: z.object({ full: renditionSchema, alt: z.string() }).optional(),
       }),
     ),
   }),

@@ -1,6 +1,7 @@
 /**
  * Full-screen photo viewer for /photography: arrow navigation, wheel/pinch zoom,
- * drag to pan, swipe to change photo.
+ * drag to pan, swipe to change photo, and for paired photos a slider that
+ * uncovers the second photo over the first.
  *
  * The overlay is built in script rather than in the page markup because the CSP
  * forbids style attributes, and every transform here is per-photo state. The
@@ -19,6 +20,13 @@ const SWIPE_THRESHOLD = 60;
 const DRAG_SLOP = 6;
 /** Quiet time before the buttons fade out, leaving only the photo. */
 const CONTROLS_IDLE_MS = 2500;
+/** How far one arrow key press moves a focused slider handle. */
+const SLIDER_KEY_STEP = 0.05;
+/**
+ * Where the slider opens: mostly the shown photo, with a strip of the partner
+ * along the left edge, so it is obvious there is something to drag.
+ */
+const SLIDER_START = 0.1;
 
 interface Slide {
   src: string;
@@ -34,6 +42,12 @@ interface Slide {
   camera: string;
   lens: string;
   settings: string;
+  /** Photo the slider uncovers over this one; "" when it has no partner. */
+  reveal: string;
+  revealAlt: string;
+  /** Captions for the two sides of the slider. */
+  shownLabel: string;
+  revealedLabel: string;
 }
 
 /** The info panel and the button that reveals it. */
@@ -45,10 +59,23 @@ interface Info {
   settings: HTMLElement;
 }
 
+/**
+ * The before/after slider: the partner photo laid exactly over the shown one
+ * and clipped at the divider, plus a caption either side of the handle.
+ */
+interface Slider {
+  reveal: HTMLImageElement;
+  divider: HTMLElement;
+  handle: HTMLButtonElement;
+  shownTag: HTMLElement;
+  revealedTag: HTMLElement;
+}
+
 interface Lightbox {
   root: HTMLElement;
   stage: HTMLElement;
   img: HTMLImageElement;
+  slider: Slider;
   counter: HTMLElement;
   prev: HTMLButtonElement;
   next: HTMLButtonElement;
@@ -67,6 +94,10 @@ let ty = 0;
  * visit.
  */
 let infoOpen = false;
+/** Share of the photo's width, from the left, that shows the partner photo. */
+let split = SLIDER_START;
+/** The handle pulses once per visit, the first time a slider appears. */
+let sliderHinted = false;
 let idleTimer = 0;
 let cleanups: (() => void)[] = [];
 
@@ -115,6 +146,7 @@ function build(): Lightbox {
   img.className = "photo-lightbox-img";
   img.draggable = false;
   stage.appendChild(img);
+  const slider = buildSlider(stage);
 
   const close = button("photo-lightbox-close", "Close", "×");
   const prev = button("photo-lightbox-nav photo-lightbox-prev", "Previous photo", "‹");
@@ -142,7 +174,7 @@ function build(): Lightbox {
   root.append(stage, close, info.button, prev, next, meta);
   document.body.appendChild(root);
 
-  const box: Lightbox = { root, stage, img, counter, prev, next, info };
+  const box: Lightbox = { root, stage, img, slider, counter, prev, next, info };
 
   close.addEventListener("click", closeLightbox);
   prev.addEventListener("click", () => show(index - 1));
@@ -156,7 +188,160 @@ function build(): Lightbox {
   }
 
   attachZoom(box);
+  attachSlider(box);
+  // The overlay copies the photo's laid-out box, which changes with the window.
+  const resize = new ResizeObserver(syncSlider);
+  resize.observe(img);
+  cleanups.push(() => resize.disconnect());
   return box;
+}
+
+function buildSlider(stage: HTMLElement): Slider {
+  const reveal = document.createElement("img");
+  reveal.className = "photo-lightbox-reveal photo-hidden";
+  reveal.draggable = false;
+
+  const divider = line("photo-lightbox-divider photo-hidden");
+  const handle = button("photo-lightbox-handle", "Compare", "⇆");
+  handle.setAttribute("role", "slider");
+  handle.setAttribute("aria-valuemin", "0");
+  handle.setAttribute("aria-valuemax", "100");
+  divider.appendChild(handle);
+
+  // Inside the handle, so they follow it; aria-hidden because the handle's
+  // label already says what dragging does.
+  const revealedTag = line("photo-lightbox-tag photo-lightbox-tag-revealed");
+  const shownTag = line("photo-lightbox-tag photo-lightbox-tag-shown");
+  for (const tag of [revealedTag, shownTag]) tag.setAttribute("aria-hidden", "true");
+  handle.append(revealedTag, shownTag);
+  stage.append(reveal, divider);
+  return { reveal, divider, handle, shownTag, revealedTag };
+}
+
+/**
+ * The part of the photo's box the picture is actually drawn in, on screen:
+ * object-fit: contain letterboxes it, so on a wide window the box is wider than
+ * the photo, and the slider has to work in the photo, not the bars beside it.
+ */
+function drawnArea(img: HTMLImageElement, slide: Slide): { local: DOMRect; screen: DOMRect } {
+  const bw = img.offsetWidth;
+  const bh = img.offsetHeight;
+  const aspect = slide.width / slide.height || bw / bh;
+  const w = Math.min(bw, bh * aspect);
+  const h = Math.min(bh, bw / aspect);
+  const local = new DOMRect((bw - w) / 2, (bh - h) / 2, w, h);
+  // The transform is a translate and a uniform scale, so the box's on-screen
+  // rectangle scales the local one.
+  const box = img.getBoundingClientRect();
+  const k = box.width / bw || 1;
+  return { local, screen: new DOMRect(box.left + local.x * k, box.top + local.y * k, w * k, h * k) };
+}
+
+function setSplit(value: number): void {
+  split = Math.min(1, Math.max(0, value));
+  ui?.slider.handle.classList.remove("photo-lightbox-handle-hint");
+  syncSlider();
+}
+
+/**
+ * Dragging the divider (the line or its handle) moves the split. It never
+ * reaches the stage, whose handlers would read the same drag as a pan or as a
+ * swipe to the next photo.
+ */
+function attachSlider(box: Lightbox): void {
+  const { divider, handle } = box.slider;
+  let dragging = false;
+  const follow = (e: PointerEvent) => {
+    const slide = slides[index];
+    if (!slide) return;
+    const { screen } = drawnArea(box.img, slide);
+    setSplit((e.clientX - screen.left) / screen.width);
+  };
+
+  divider.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 && e.pointerType === "mouse") return;
+    e.stopPropagation();
+    divider.setPointerCapture(e.pointerId);
+    dragging = true;
+    follow(e);
+  });
+  divider.addEventListener("pointermove", (e) => {
+    if (dragging) follow(e);
+  });
+  const stop = () => {
+    dragging = false;
+  };
+  divider.addEventListener("pointerup", stop);
+  divider.addEventListener("pointercancel", stop);
+  // Neither a click nor a double click on the slider is meant for the stage,
+  // which would close the viewer or zoom.
+  divider.addEventListener("click", (e) => e.stopPropagation());
+  divider.addEventListener("dblclick", (e) => e.stopPropagation());
+
+  // A focused handle takes the arrow keys, which otherwise change photo.
+  handle.addEventListener("keydown", (e) => {
+    const moves: Record<string, number> = {
+      ArrowLeft: split - SLIDER_KEY_STEP,
+      ArrowRight: split + SLIDER_KEY_STEP,
+      Home: 0,
+      End: 1,
+    };
+    if (!(e.key in moves)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    wakeControls();
+    setSplit(moves[e.key]!);
+  });
+}
+
+/**
+ * Lays the partner photo exactly over the shown one — the same box and the same
+ * zoom transform — clips it at the split, and puts the divider and captions on
+ * the screen position that split has. Called after anything that moves the
+ * photo.
+ */
+function syncSlider(): void {
+  if (!ui) return;
+  const { img, stage } = ui;
+  const { reveal, divider, handle, shownTag, revealedTag } = ui.slider;
+  const slide = slides[index];
+  const on = Boolean(slide?.reveal);
+  for (const el of [reveal, divider]) el.classList.toggle("photo-hidden", !on);
+  if (!on || !slide) return;
+
+  // offset* is the box before the transform, which is what both share.
+  reveal.style.left = `${img.offsetLeft}px`;
+  reveal.style.top = `${img.offsetTop}px`;
+  reveal.style.width = `${img.offsetWidth}px`;
+  reveal.style.height = `${img.offsetHeight}px`;
+  reveal.style.transform = img.style.transform;
+  const { local, screen: photo } = drawnArea(img, slide);
+  // In the box's own pixels, which the zoom transform then scales with it.
+  reveal.style.clipPath = `inset(0 ${img.offsetWidth - (local.x + split * local.width)}px 0 0)`;
+
+  const box = stage.getBoundingClientRect();
+  const x = photo.left - box.left + split * photo.width;
+  const top = Math.max(photo.top, box.top) - box.top;
+  const bottom = Math.min(photo.bottom, box.bottom) - box.top;
+  divider.style.transform = `translateX(${x}px)`;
+  divider.style.top = `${top}px`;
+  divider.style.height = `${Math.max(0, bottom - top)}px`;
+  // The line sits exactly on the split; the handle stays whole on screen even
+  // when the split is at the very edge of a photo that fills the width.
+  const half = handle.offsetWidth / 2;
+  handle.style.marginLeft = `${Math.min(box.width - half, Math.max(half, x)) - x}px`;
+  handle.setAttribute("aria-valuenow", String(Math.round(split * 100)));
+  handle.setAttribute("aria-valuetext", `${Math.round(split * 100)}% ${slide.revealedLabel}`);
+
+  // Each caption while its side is open and it fits on screen beside the
+  // handle. It may hang into the margin around the photo: it has a backdrop of
+  // its own.
+  const knob = handle.getBoundingClientRect();
+  const gap = 8;
+  const roomLeft = knob.left - box.left;
+  const roomRight = box.right - knob.right;
+  revealedTag.classList.toggle("photo-lightbox-tag-off", split < 0.05 || roomLeft < revealedTag.offsetWidth + gap);
+  shownTag.classList.toggle("photo-lightbox-tag-off", split > 0.95 || roomRight < shownTag.offsetWidth + gap);
 }
 
 /** Reflects `infoOpen` onto the panel and its button. */
@@ -179,6 +364,7 @@ function applyTransform(): void {
   if (!ui) return;
   ui.img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
   ui.img.classList.toggle("photo-lightbox-img-zoomed", scale > MIN_SCALE);
+  syncSlider();
 }
 
 /** Keeps the photo from being panned away from the stage once zoomed in. */
@@ -332,6 +518,7 @@ function show(next: number): void {
   ui.img.alt = slide.alt;
   ui.img.width = slide.width;
   ui.img.height = slide.height;
+  showSlider(slide);
   // Named album plus the position inside it, rather than a page-wide count:
   // arrows run across album boundaries, so this is what says where you are and
   // makes crossing into the next album legible instead of abrupt.
@@ -355,6 +542,34 @@ function show(next: number): void {
   wakeControls();
   preload(index + 1);
   preload(index - 1);
+}
+
+/**
+ * Resets the slider for a newly shown photo. The partner is only fetched once
+ * the shown photo has loaded: it is invisible until someone drags, and should
+ * not compete with the photo that is.
+ */
+function showSlider(slide: Slide): void {
+  if (!ui) return;
+  const { img } = ui;
+  const { reveal, handle, shownTag, revealedTag } = ui.slider;
+  split = SLIDER_START;
+  reveal.removeAttribute("src");
+  if (!slide.reveal) return;
+
+  reveal.alt = slide.revealAlt;
+  shownTag.textContent = slide.shownLabel;
+  revealedTag.textContent = slide.revealedLabel;
+  handle.setAttribute("aria-label", `Drag to compare with ${slide.revealedLabel.toLowerCase()}`);
+  if (!sliderHinted) {
+    sliderHinted = true;
+    handle.classList.add("photo-lightbox-handle-hint");
+  }
+  const load = () => {
+    if (ui && slides[index]?.reveal === slide.reveal) ui.slider.reveal.src = slide.reveal;
+  };
+  if (img.complete) load();
+  else img.addEventListener("load", load, { once: true });
 }
 
 function onKeyDown(e: KeyboardEvent): void {
@@ -414,6 +629,10 @@ function collectSlides(): Slide[] {
         camera: el.dataset.exifCamera ?? "",
         lens: el.dataset.exifLens ?? "",
         settings: el.dataset.exifSettings ?? "",
+        reveal: el.dataset.reveal ?? "",
+        revealAlt: el.dataset.revealAlt ?? "",
+        shownLabel: album.dataset.sliderShown ?? "",
+        revealedLabel: album.dataset.sliderRevealed ?? "",
       });
     });
   }
@@ -438,6 +657,7 @@ export function closeLightbox(): void {
   // Dropping the source stops a large in-flight rendition from downloading
   // after the viewer is gone.
   ui.img.removeAttribute("src");
+  ui.slider.reveal.removeAttribute("src");
   resetTransform();
 }
 

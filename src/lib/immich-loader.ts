@@ -155,6 +155,13 @@ export interface PhotoExif {
   settings: string[];
 }
 
+/** The second photo of a slider pair, laid over the first in the lightbox. */
+export interface Reveal {
+  /** Largest rendition, the same size as the shown photo's. */
+  full: Rendition;
+  alt: string;
+}
+
 export interface Photo {
   id: string;
   /** Dimensions of the largest rendition, i.e. the aspect ratio to lay out with. */
@@ -167,6 +174,8 @@ export interface Photo {
   full: Rendition;
   alt: string;
   exif: PhotoExif;
+  /** Present when the album pairs photos for a slider and this one has a partner. */
+  reveal?: Reveal;
 }
 
 export interface PhotoAlbum {
@@ -180,6 +189,8 @@ export interface PhotoAlbum {
    * is not among the photos below — the page then falls back to the first photo.
    */
   coverId: string;
+  /** Captions for the two sides of the slider, for albums that pair photos. */
+  slider?: { shownLabel: string; revealedLabel: string };
   photos: Photo[];
 }
 
@@ -549,6 +560,48 @@ function pruneOutputDirs(liveSlugs: Set<string>, skippedAlbums: number, logger: 
   }
 }
 
+/**
+ * Splits off the revealed half of every slider pair, keyed by the id of the
+ * photo it belongs under. Pairs are matched by filename: A6700631-uv.jpg and
+ * A6700631-normal.jpg share the name "A6700631" and differ only in the tag.
+ */
+function pairForSlider(
+  assets: ImmichAsset[],
+  slider: PhotoAlbumSource["slider"],
+  title: string,
+  logger: Logger,
+): { shown: ImmichAsset[]; partners: Map<string, ImmichAsset> } {
+  const partners = new Map<string, ImmichAsset>();
+  if (!slider) return { shown: assets, partners };
+
+  const nameWithTag = (asset: ImmichAsset, tag: string): string | null => {
+    const parts = /^(.+)-([^-.]+)\.[^.]+$/.exec(asset.originalFileName ?? "");
+    return parts && parts[2]!.toLowerCase() === tag.toLowerCase() ? parts[1]! : null;
+  };
+  const byName = new Map<string, ImmichAsset>();
+  for (const asset of assets) {
+    const name = nameWithTag(asset, slider.shown);
+    if (name !== null) byName.set(name, asset);
+  }
+
+  const shown: ImmichAsset[] = [];
+  for (const asset of assets) {
+    const name = nameWithTag(asset, slider.revealed);
+    const partner = name === null ? undefined : byName.get(name);
+    if (partner) {
+      partners.set(partner.id, asset);
+      continue;
+    }
+    if (name !== null) {
+      logger.warn(
+        `Album "${title}": ${asset.originalFileName} has no "-${slider.shown}" partner; showing it on its own`,
+      );
+    }
+    shown.push(asset);
+  }
+  return { shown, partners };
+}
+
 async function loadAlbum(
   source: PhotoAlbumSource,
   order: number,
@@ -638,7 +691,8 @@ async function loadAlbum(
     return null;
   }
 
-  const images = sortByRatingThenDate(unsorted, link.album?.order);
+  const { shown, partners } = pairForSlider(unsorted, source.slider, title, logger);
+  const images = sortByRatingThenDate(shown, link.album?.order);
   const rated = images.filter((a) => (a.exifInfo?.rating ?? 0) > 0).length;
   logger.info(
     rated > 0
@@ -660,7 +714,7 @@ async function loadAlbum(
       const index = next++;
       const asset = images[index]!;
       try {
-        photos[index] = await ensurePhoto(asset, index, {
+        const ctx = {
           origin,
           key,
           title,
@@ -671,7 +725,18 @@ async function loadAlbum(
           logger,
           onCacheHit: () => reused++,
           onEncoded: () => encoded++,
-        });
+        };
+        const photo = await ensurePhoto(asset, index, ctx);
+        const partner = partners.get(asset.id);
+        if (partner && source.slider) {
+          // A broken partner costs the slider, not the photo.
+          try {
+            photo.reveal = await ensureReveal(photo, partner, source.slider.revealedLabel, index, ctx);
+          } catch (e) {
+            logger.warn(`Album "${title}": no slider for ${asset.originalFileName}: ${e}`);
+          }
+        }
+        photos[index] = photo;
       } catch (e) {
         failed++;
         logger.warn(`Album "${title}": asset ${asset.id} failed: ${e}`);
@@ -686,6 +751,7 @@ async function loadAlbum(
     description,
     order,
     coverId: link.album?.albumThumbnailAssetId ?? "",
+    slider: source.slider && { shownLabel: source.slider.shownLabel, revealedLabel: source.slider.revealedLabel },
     photos: photos.filter((p): p is Photo => p !== null),
   };
   if (album.photos.length === 0) {
@@ -699,6 +765,25 @@ async function loadAlbum(
       `${failed > 0 ? `, ${failed} failed` : ""})`,
   );
   return album;
+}
+
+/** Encodes the revealed half of a slider pair, which must match the shown photo's size. */
+async function ensureReveal(
+  photo: Photo,
+  partner: ImmichAsset,
+  label: string,
+  index: number,
+  ctx: Parameters<typeof ensurePhoto>[2],
+): Promise<Reveal> {
+  const under = await ensurePhoto(partner, index, ctx);
+  if (under.full.width !== photo.full.width || under.full.height !== photo.full.height) {
+    throw new Error(
+      `${partner.originalFileName} is ${under.full.width}x${under.full.height}, ` +
+        `its partner ${photo.full.width}x${photo.full.height}`,
+    );
+  }
+  const caption = partner.exifInfo?.description?.trim();
+  return { full: under.full, alt: caption || `${photo.alt} (${label.toLowerCase()})` };
 }
 
 /**
@@ -726,7 +811,7 @@ function copyRenditions(album: PhotoAlbum, renditionCache: string, logger: Logge
   const outputDir = join(OUTPUT_DIR, album.slug);
   mkdirSync(outputDir, { recursive: true });
   for (const photo of album.photos) {
-    for (const rendition of photo.renditions) {
+    for (const rendition of photo.reveal ? [...photo.renditions, photo.reveal.full] : photo.renditions) {
       const name = rendition.url.split("/").pop()!;
       const from = join(renditionCache, name);
       if (existsSync(from)) copyFileSync(from, join(outputDir, name));

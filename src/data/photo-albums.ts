@@ -17,9 +17,32 @@ export interface PhotoAlbumSource {
    * explicitly to keep them stable.
    */
   slug?: string;
+  /**
+   * Turns pairs of photos into one photo with a before/after slider in the
+   * lightbox. `<name>-<shown>.jpg` is what the grid and the viewer show;
+   * `<name>-<revealed>.jpg` is laid exactly over it and uncovered by dragging
+   * the slider, and never appears as a photo of its own. Both must have the
+   * same dimensions. A revealed file without its partner is shown as an
+   * ordinary photo. Albums without this option are never paired.
+   */
+  slider?: {
+    /** Filename tag of the photo shown by default, e.g. "uv" for A6700631-uv.jpg. */
+    shown: string;
+    /** Filename tag of the photo under the slider, e.g. "normal". */
+    revealed: string;
+    /** Captions for either side of the slider. */
+    shownLabel: string;
+    revealedLabel: string;
+  };
 }
 
 export const photoAlbums: PhotoAlbumSource[] = [
+  // Beyond Violet: UV photos, each with the same spot in normal light under a slider
+  {
+    shareUrl:
+      "https://photos.brutenis.net/share/YbkCKCEf02iU8vitW2uij7zc6_C9EgKhWkAO083ViF96xrS_yTx1AGHBIWg1xcsv6Yo",
+    slider: { shown: "uv", revealed: "normal", shownLabel: "UV fluorescence", revealedLabel: "Normal light" },
+  },
   // Karlsruhe
   {
     shareUrl:
