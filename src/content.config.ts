@@ -125,7 +125,14 @@ const photos = defineCollection({
           })
           .default({}),
         /** The other half of a slider pair, uncovered over this photo in the lightbox. */
-        reveal: z.object({ full: renditionSchema, alt: z.string() }).optional(),
+        reveal: z
+          .object({
+            full: renditionSchema,
+            // Absent from album metadata cached before the grid preview existed.
+            renditions: z.array(renditionSchema).default([]),
+            alt: z.string(),
+          })
+          .optional(),
       }),
     ),
   }),

@@ -159,6 +159,8 @@ export interface PhotoExif {
 export interface Reveal {
   /** Largest rendition, the same size as the shown photo's. */
   full: Rendition;
+  /** Ascending by width, for the grid's hover preview. */
+  renditions: Rendition[];
   alt: string;
 }
 
@@ -783,7 +785,11 @@ async function ensureReveal(
     );
   }
   const caption = partner.exifInfo?.description?.trim();
-  return { full: under.full, alt: caption || `${photo.alt} (${label.toLowerCase()})` };
+  return {
+    full: under.full,
+    renditions: under.renditions,
+    alt: caption || `${photo.alt} (${label.toLowerCase()})`,
+  };
 }
 
 /**
@@ -811,7 +817,7 @@ function copyRenditions(album: PhotoAlbum, renditionCache: string, logger: Logge
   const outputDir = join(OUTPUT_DIR, album.slug);
   mkdirSync(outputDir, { recursive: true });
   for (const photo of album.photos) {
-    for (const rendition of photo.reveal ? [...photo.renditions, photo.reveal.full] : photo.renditions) {
+    for (const rendition of [...photo.renditions, ...(photo.reveal?.renditions ?? [])]) {
       const name = rendition.url.split("/").pop()!;
       const from = join(renditionCache, name);
       if (existsSync(from)) copyFileSync(from, join(outputDir, name));

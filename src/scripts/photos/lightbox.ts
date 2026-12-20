@@ -196,13 +196,40 @@ function build(): Lightbox {
   return box;
 }
 
+/**
+ * Two chevrons pointing apart, drawn rather than typed: the site's font has no
+ * such glyph, and the fallback fonts phones substitute each sit it at a
+ * different size and off centre.
+ */
+function arrowsIcon(): SVGSVGElement {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  const attrs = {
+    viewBox: "0 0 24 24",
+    width: "20",
+    height: "20",
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": "2.2",
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  };
+  for (const [name, value] of Object.entries(attrs)) svg.setAttribute(name, value);
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M9 6l-6 6 6 6M15 6l6 6-6 6");
+  svg.appendChild(path);
+  return svg;
+}
+
 function buildSlider(stage: HTMLElement): Slider {
   const reveal = document.createElement("img");
   reveal.className = "photo-lightbox-reveal photo-hidden";
   reveal.draggable = false;
 
   const divider = line("photo-lightbox-divider photo-hidden");
-  const handle = button("photo-lightbox-handle", "Compare", "⇆");
+  const handle = button("photo-lightbox-handle", "Compare", "");
+  handle.appendChild(arrowsIcon());
   handle.setAttribute("role", "slider");
   handle.setAttribute("aria-valuemin", "0");
   handle.setAttribute("aria-valuemax", "100");

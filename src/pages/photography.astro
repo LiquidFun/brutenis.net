@@ -121,6 +121,31 @@ const EAGER_COVERS = 6;
                   loading={eager ? "eager" : "lazy"}
                   decoding="async"
                 />
+                {/* The slider partner, previewed in place from the corner icon.
+                    No src: @scripts/photos/peek fills in data-srcset on the
+                    first hover, so the grid does not download every photo
+                    twice. Decorative here; the lightbox carries its alt. */}
+                {photo.reveal && (
+                  <>
+                    <img
+                      class="photo-item-reveal"
+                      data-srcset={(photo.reveal.renditions.length ? photo.reveal.renditions : [photo.reveal.full])
+                        .map((r) => `${r.url} ${r.width}w`)
+                        .join(", ")}
+                      width={photo.width}
+                      height={photo.height}
+                      alt=""
+                      decoding="async"
+                    />
+                    <span class="photo-peek" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="4" />
+                        <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                      </svg>
+                      <span class="photo-peek-label">{album.data.slider?.revealedLabel}</span>
+                    </span>
+                  </>
+                )}
               </a>
             );
           })}
@@ -135,11 +160,13 @@ const EAGER_COVERS = 6;
   import { initGallery, teardownGallery } from "@scripts/photos/gallery";
   import { initLightbox, teardownLightbox } from "@scripts/photos/lightbox";
   import { initAlbumIndex, restoreScroll, teardownAlbumIndex } from "@scripts/photos/album-index";
+  import { initPeek, teardownPeek } from "@scripts/photos/peek";
 
   function init() {
     initGallery();
     initLightbox();
     initAlbumIndex();
+    initPeek();
     // After the gallery: a fragment, and the position restored after a reload,
     // were both resolved against the pre-layout page, where the rows are a
     // placeholder height.
@@ -153,6 +180,7 @@ const EAGER_COVERS = 6;
     teardownGallery();
     teardownLightbox();
     teardownAlbumIndex();
+    teardownPeek();
   });
 </script>
 
@@ -299,6 +327,73 @@ const EAGER_COVERS = 6;
     transform: scale(1.01);
   }
 
+  /* --- grid preview of a slider pair's partner -------------------------- */
+
+  .photo-item:has(.photo-peek) {
+    position: relative;
+  }
+
+  /* Exactly over the photo, cropped the same way: both are the same size. */
+  .photo-item .photo-item-reveal {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    pointer-events: none;
+  }
+
+  .photo-item-peeking .photo-item-reveal {
+    opacity: 1;
+  }
+
+  /* Top left: the watermark has the bottom right. Styled like the lightbox
+     buttons, and grows a caption while the partner is showing. */
+  .photo-peek {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    /* A circle until it grows a caption. */
+    width: 2.1rem;
+    height: 2.1rem;
+    padding: 0;
+    font-family: var(--font-heading);
+    font-size: 0.95rem;
+    line-height: 1;
+    color: var(--color-paper-light);
+    background: rgba(20, 18, 16, 0.55);
+    border: 2px dashed rgba(254, 249, 239, 0.6);
+    border-radius: 999px;
+    cursor: help;
+    transition: background 0.15s ease;
+  }
+
+  .photo-peek svg {
+    flex: none;
+  }
+
+  .photo-peek-label {
+    display: none;
+    white-space: nowrap;
+  }
+
+  .photo-item-peeking .photo-peek {
+    width: auto;
+    padding: 0 0.6rem;
+    background: var(--color-yarn-coral);
+    border-style: solid;
+  }
+
+  .photo-item-peeking .photo-peek-label {
+    display: inline;
+  }
+
   /* Script-driven layout: the anchor gets an exact width/height, so the photo
      fills it. */
   .photo-grid-justified .photo-item {
@@ -423,8 +518,6 @@ const EAGER_COVERS = 6;
     align-items: center;
     justify-content: center;
     padding: 0;
-    font-size: 1.25rem;
-    line-height: 1;
     color: var(--color-paper-light);
     background: rgba(20, 18, 16, 0.6);
     border: 2px dashed rgba(254, 249, 239, 0.8);
@@ -433,6 +526,10 @@ const EAGER_COVERS = 6;
     transition:
       background 0.15s ease,
       opacity 0.4s ease;
+  }
+
+  .photo-lightbox-handle svg {
+    display: block;
   }
 
   .photo-lightbox-handle:hover,
