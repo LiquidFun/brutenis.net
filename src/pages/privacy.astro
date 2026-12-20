@@ -17,65 +17,45 @@ const lastUpdated = "20 December 2026";
   <h1 class="text-5xl font-heading font-bold text-yarn-coral mb-8">Privacy</h1>
   <div class="prose">
     <p>
-      This site has no ads or analytics, and everything comes from my own
-      server. If you're only reading, nothing gets saved in your browser.
-    </p>
-
-    <h2>Contact</h2>
-    <p>
-      I'm Brutenis Gliwa, and I'm responsible for this site under the GDPR.
-      Email me at <a href="mailto:brutenis@gmail.com">brutenis@gmail.com</a>.
-    </p>
-
-    <h2>What your browser stores</h2>
-    <p>
-      Your browser remembers your settings, like dark mode or which bosses
-      you've beaten. While you play, it also holds a session ID, which
-      disappears when you close the tab.
-    </p>
-    <p>
-      If you submit a score, the server sets a cookie with a random ID. That's
-      how the leaderboard knows which runs are yours, and it helps me catch
-      cheaters. The cookie expires 400 days after your last submission.
-    </p>
-    <p>
-      None of this needs a cookie banner, because you only get it by using the
-      feature it's for (§25 Abs. 2 TDDDG).
+      I'm Brutenis Gliwa, and I'm responsible for this site under the GDPR. You
+      can reach me at <a href="mailto:brutenis@gmail.com">brutenis@gmail.com</a>.
+      The site has no ads or analytics, and nothing loads from other sites.
     </p>
 
     <h2>Leaderboard</h2>
     <p>
-      When you start a game, the server saves a session ID and the time. If you
-      never submit it, the server deletes it after 2 hours.
+      Submitting a score is optional. If you don't, the server deletes your game
+      after 2 hours.
     </p>
     <p>
-      When you submit, it saves everything the
+      When you submit, the server saves what the
       <a href="/games/yarn">leaderboard</a> shows (your name, score, level, play
       time, platform, weapon and the date), plus the game version and a log of
       the run. I use the log to check for cheating and delete it after 7 days.
       The rest stays until you remove it.
     </p>
-
-    <h2>Server logs</h2>
     <p>
-      I rent the server from Hetzner in Germany, and they process data on my
-      behalf (Art. 28 GDPR). Nothing leaves the EU.
+      Submitting also sets a cookie with a random ID, so the leaderboard knows
+      which runs are yours. It expires 400 days after your last submission.
     </p>
     <p>
-      The web server logs every request: the page, the time, your browser, the
-      page you came from, and your IP address with the last part cut off. I use
-      this to count visitors and spot attacks. After a while I delete the logs
-      and keep only the counts. The firewall also logs the full IP address of
-      any connection it blocks.
+      To remove your scores, press <strong>Remove</strong> on your row. It finds
+      them through the cookie, so do it before you clear your browser data. If
+      the cookie's already gone, email me.
+    </p>
+
+    <h2>Server</h2>
+    <p>
+      I rent the server from Hetzner in Germany, who process data on my behalf
+      (Art. 28 GDPR). The web server logs every request with your IP address
+      shortened. I use this to count visitors and spot attacks. After a while I
+      delete the logs and keep only the counts. The firewall also logs the full
+      IP address of connections it blocks.
     </p>
 
     <h2>Legal bases</h2>
     <ul>
-      <li>Browser storage: §25 Abs. 2 TDDDG.</li>
-      <li>
-        Showing your score on the leaderboard: your consent, given when you press
-        submit (Art. 6(1)(a) GDPR).
-      </li>
+      <li>The leaderboard: your consent when you submit (Art. 6(1)(a) GDPR).</li>
       <li>
         Cheat checks and server logs: my legitimate interest in a fair
         leaderboard and a secure site (Art. 6(1)(f) GDPR).
@@ -88,15 +68,9 @@ const lastUpdated = "20 December 2026";
       I use it, or withdraw your consent. You can also complain to a data
       protection authority (Art. 15–21 GDPR).
     </p>
-    <p>
-      To delete your scores yourself, press <strong>Remove</strong> on your row
-      of the leaderboard. It finds your scores through the cookie, so do it
-      before you clear your browser data. If the cookie's already gone, email me
-      and I'll delete them by hand.
-    </p>
 
     <p>
-      Last updated: {lastUpdated}. You can see every change to this page on
+      Last updated: {lastUpdated}. Older versions are on
       <a href="https://github.com/LiquidFun/brutenis.net">GitHub</a>.
     </p>
   </div>
