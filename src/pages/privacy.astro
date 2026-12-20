@@ -17,76 +17,87 @@ const lastUpdated = "20 December 2026";
   <h1 class="text-5xl font-heading font-bold text-yarn-coral mb-8">Privacy</h1>
   <div class="prose">
     <p>
-      No ads, no trackers, no analytics scripts, and nothing loaded from other
-      companies. Just reading the site stores nothing in your browser.
+      This site has no ads or analytics, and everything comes from my own
+      server. If you're only reading, nothing gets saved in your browser.
     </p>
 
     <h2>Contact</h2>
     <p>
-      Brutenis Gliwa,
-      <a href="mailto:brutenis@gmail.com">brutenis@gmail.com</a>. I am
-      responsible for this site under the GDPR.
+      I'm Brutenis Gliwa, and I'm responsible for this site under the GDPR.
+      Email me at <a href="mailto:brutenis@gmail.com">brutenis@gmail.com</a>.
     </p>
 
-    <h2>Stored in your browser</h2>
-    <ul>
-      <li>Your settings, like dark mode and bosses beaten in the game.</li>
-      <li>A session ID while you play, deleted when you close the tab.</li>
-      <li>
-        A cookie with a random ID, only if you submit a score. It groups your
-        runs on the leaderboard and helps catch cheaters. It is kept for 400 days
-        after your last submission.
-      </li>
-    </ul>
+    <h2>What your browser stores</h2>
     <p>
-      These are only used for things you chose to do, so no cookie banner is
-      needed (§25 Abs. 2 TDDDG).
+      Your browser remembers your settings, like dark mode or which bosses
+      you've beaten. While you play, it also holds a session ID, which
+      disappears when you close the tab.
+    </p>
+    <p>
+      If you submit a score, the server sets a cookie with a random ID. That's
+      how the leaderboard knows which runs are yours, and it helps me catch
+      cheaters. The cookie expires 400 days after your last submission.
+    </p>
+    <p>
+      None of this needs a cookie banner, because you only get it by using the
+      feature it's for (§25 Abs. 2 TDDDG).
     </p>
 
     <h2>Leaderboard</h2>
     <p>
-      When you start a game, the server stores a session ID and the time. Games
-      that are never submitted are deleted after 2 hours.
+      When you start a game, the server saves a session ID and the time. If you
+      never submit it, the server deletes it after 2 hours.
     </p>
     <p>
-      When you submit a score, it stores your name, score, level, run duration,
-      platform, game version and a log of the run for cheat checks. The run log
-      is deleted after 7 days, the rest stays until you remove it. Name, score,
-      level, duration, date, weapon and platform are shown on the
-      <a href="/games/yarn">leaderboard</a>.
+      When you submit, it saves everything the
+      <a href="/games/yarn">leaderboard</a> shows (your name, score, level, play
+      time, platform, weapon and the date), plus the game version and a log of
+      the run. I use the log to check for cheating and delete it after 7 days.
+      The rest stays until you remove it.
     </p>
 
     <h2>Server logs</h2>
     <p>
-      The site is hosted by Hetzner in Germany (Art. 28 GDPR), and no data leaves
-      the EU. The web server logs each request with the page, time, browser,
-      referrer and a shortened IP address. I use this to count visitors and spot
-      attacks. Old logs are deleted and only the counts are kept. The firewall
-      logs the full IP address of connections it blocks.
+      I rent the server from Hetzner in Germany, and they process data on my
+      behalf (Art. 28 GDPR). Nothing leaves the EU.
+    </p>
+    <p>
+      The web server logs every request: the page, the time, your browser, the
+      page you came from, and your IP address with the last part cut off. I use
+      this to count visitors and spot attacks. After a while I delete the logs
+      and keep only the counts. The firewall also logs the full IP address of
+      any connection it blocks.
     </p>
 
     <h2>Legal bases</h2>
     <ul>
       <li>Browser storage: §25 Abs. 2 TDDDG.</li>
-      <li>Publishing your score: your consent (Art. 6(1)(a) GDPR).</li>
-      <li>Cheat checks and server logs: legitimate interest (Art. 6(1)(f) GDPR).</li>
+      <li>
+        Showing your score on the leaderboard: your consent, given when you press
+        submit (Art. 6(1)(a) GDPR).
+      </li>
+      <li>
+        Cheat checks and server logs: my legitimate interest in a fair
+        leaderboard and a secure site (Art. 6(1)(f) GDPR).
+      </li>
     </ul>
 
     <h2>Your rights</h2>
     <p>
-      You can ask to see, correct, delete or export your data, object to its
-      processing, withdraw consent, and complain to a data protection authority
-      (Art. 15–21 GDPR).
+      You can ask me to show, correct, delete or export your data, object to how
+      I use it, or withdraw your consent. You can also complain to a data
+      protection authority (Art. 15–21 GDPR).
     </p>
     <p>
-      To delete your scores, use the <strong>Remove</strong> button on your row.
-      It relies on the cookie, so do this before clearing your browser data. If
-      the cookie is already gone, email me and I'll remove them by hand.
+      To delete your scores yourself, press <strong>Remove</strong> on your row
+      of the leaderboard. It finds your scores through the cookie, so do it
+      before you clear your browser data. If the cookie's already gone, email me
+      and I'll delete them by hand.
     </p>
 
     <p>
-      Last updated: {lastUpdated}.
-      <a href="https://github.com/LiquidFun/brutenis.net">Full history on GitHub</a>.
+      Last updated: {lastUpdated}. You can see every change to this page on
+      <a href="https://github.com/LiquidFun/brutenis.net">GitHub</a>.
     </p>
   </div>
 </BaseLayout>
