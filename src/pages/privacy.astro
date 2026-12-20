@@ -2,13 +2,12 @@
 import BaseLayout from "@layouts/BaseLayout.astro";
 
 /*
-  Kept deliberately specific: it names the actual storage keys, the actual
-  retention windows from the backend's config, and the actual columns written.
+  The retention windows and stored fields below match the backend's config.
   If the game's storage changes, this page changes with it. The timing of the
   `_bnet_uid` cookie in particular is described in app/player_id.py in the
   backend repo, and the two are meant to be edited together.
 */
-const lastUpdated = "21 September 2026";
+const lastUpdated = "20 December 2026";
 ---
 
 <BaseLayout
@@ -18,242 +17,76 @@ const lastUpdated = "21 September 2026";
   <h1 class="text-5xl font-heading font-bold text-yarn-coral mb-8">Privacy</h1>
   <div class="prose">
     <p>
-      Short version: reading this site stores nothing in your browser. The server
-      writes the request to a log, with your address shortened first. Playing the
-      game stores a few things locally. Only submitting a score to the
-      <a href="/games/yarn">leaderboard</a> creates anything that recognises you
-      on a later visit, and that is a single random number.
-    </p>
-    <p>
-      There are no ads, no tracking pixels, no third-party fonts, no CDN and
-      nothing embedded from elsewhere. No analytics script runs on these pages.
-      The only request your browser makes to another company is one you make
-      yourself by clicking a link. Visitor counts come from the server's own
-      logs, described under <a href="#logs">server logs</a> below.
+      No ads, no trackers, no analytics scripts, and nothing loaded from other
+      companies. Just reading the site stores nothing in your browser.
     </p>
 
-    <h2>Who is responsible</h2>
+    <h2>Contact</h2>
     <p>
-      Controller under Art. 4(7) GDPR:<br />
-      Brutenis Gliwa<br />
-      <a href="mailto:brutenis@gmail.com">brutenis@gmail.com</a>
-    </p>
-    <p>
-      A person reads that address. Use it for anything on this page: a
-      leaderboard entry you want removed, a question about what is stored, or a
-      correction to something here that is wrong.
+      Brutenis Gliwa,
+      <a href="mailto:brutenis@gmail.com">brutenis@gmail.com</a>. I am
+      responsible for this site under the GDPR.
     </p>
 
-    <h2>What is stored on your device</h2>
-    <p>
-      The site creates all of it, and nobody else can read any of it. Each item
-      is needed for something you asked the site to do, so none of it requires a
-      consent banner under §25 Abs. 2 TDDDG. That is why you are not being shown
-      one.
-    </p>
+    <h2>Stored in your browser</h2>
     <ul>
+      <li>Your settings, like dark mode and bosses beaten in the game.</li>
+      <li>A session ID while you play, deleted when you close the tab.</li>
       <li>
-        <code>theme</code> is whether you picked light or dark. It stays in your
-        browser.
-      </li>
-      <li>
-        <code>attackers-enabled</code> is whether you turned the game on or off.
-        It stays in your browser.
-      </li>
-      <li>
-        <code>yarn-bosses-defeated</code> is the list of bosses you have beaten,
-        which is what the <a href="/games/yarn">yarn game page</a> shows and what
-        keeps the things they unlock unlocked. It stays in your browser and is
-        never sent anywhere.
-      </li>
-      <li>
-        <code>leaderboard-name</code> is the name you last typed into the submit
-        box, so you do not have to type it again. It leaves your browser only if
-        you submit a score.
-      </li>
-      <li>
-        <code>bnet-session-id</code> and <code>bnet-session-token</code> are
-        created the first time you hit a monster. They tell the server that a
-        submitted score belongs to a game it handed out. They live in
-        <code>sessionStorage</code> and are gone when you close the tab.
-      </li>
-      <li>
-        <code>_bnet_uid</code> is a random identifier, kept as a cookie for 90
-        days. <strong>It is written only when you submit a score</strong>, never
-        on a page view and never for someone who just plays. It is
-        <code>HttpOnly</code>, so no script on the page can read it, and scoped
-        to <code>/api</code>, so it travels with the game's requests and not with
-        ordinary page loads.
-      </li>
-    </ul>
-
-    <h2>Why the identifier exists</h2>
-    <p>
-      It does two jobs, and the leaderboard needs both. It lets the board show
-      your best run instead of one row per attempt, and it lets a new score be
-      compared against what the same player did before, which is most of what
-      keeps impossible numbers off the board.
-    </p>
-    <p>
-      It is a random number. Nothing about your device or your address goes into
-      it, it cannot follow you to another site, and it is not combined with
-      anything else. Clearing your site data for brutenis.net ends it, and the
-      next score you submit starts a new one.
-    </p>
-
-    <h2>What reaches the server</h2>
-    <p>
-      Starting a game creates a row holding a random session identifier, the
-      player identifier above, and the time.
-    </p>
-    <p>Submitting a score adds to that row:</p>
-    <ul>
-      <li>the name you typed, which can be anything you like;</li>
-      <li>your score, your level, and how long the run lasted;</li>
-      <li>whether you played on desktop or mobile, and which version of the game;</li>
-      <li>
-        a log of the run: its kills, level-ups and pickups, each with a timestamp
-        in milliseconds from the start. The anti-cheat check runs against this.
+        A cookie with a random ID, only if you submit a score. It groups your
+        runs on the leaderboard and helps catch cheaters. It is kept for 400 days
+        after your last submission.
       </li>
     </ul>
     <p>
-      The leaderboard shows the name, score, level, duration, date, weapon and
-      platform. Nothing else is public.
+      These are only used for things you chose to do, so no cookie banner is
+      needed (§25 Abs. 2 TDDDG).
+    </p>
+
+    <h2>Leaderboard</h2>
+    <p>
+      When you start a game, the server stores a session ID and the time. Games
+      that are never submitted are deleted after 2 hours.
+    </p>
+    <p>
+      When you submit a score, it stores your name, score, level, run duration,
+      platform, game version and a log of the run for cheat checks. The run log
+      is deleted after 7 days, the rest stays until you remove it. Name, score,
+      level, duration, date, weapon and platform are shown on the
+      <a href="/games/yarn">leaderboard</a>.
+    </p>
+
+    <h2>Server logs</h2>
+    <p>
+      The site is hosted by Hetzner in Germany (Art. 28 GDPR), and no data leaves
+      the EU. The web server logs each request with the page, time, browser,
+      referrer and a shortened IP address. I use this to count visitors and spot
+      attacks. Old logs are deleted and only the counts are kept. The firewall
+      logs the full IP address of connections it blocks.
     </p>
 
     <h2>Legal bases</h2>
     <ul>
-      <li>
-        Everything up to and including starting a game is storage needed for a
-        function you asked for, under §25 Abs. 2 TDDDG. No consent is needed and
-        none is asked for.
-      </li>
-      <li>
-        Publishing your chosen name and score rests on your consent,
-        Art. 6(1)(a) GDPR, given by filling in the name and pressing submit. You
-        can withdraw it whenever you like by having the entry removed.
-      </li>
-      <li>
-        Checking a run for cheating, and keeping the site up, rest on legitimate
-        interests under Art. 6(1)(f) GDPR. Recital 47 names fraud prevention as
-        one.
-      </li>
+      <li>Browser storage: §25 Abs. 2 TDDDG.</li>
+      <li>Publishing your score: your consent (Art. 6(1)(a) GDPR).</li>
+      <li>Cheat checks and server logs: legitimate interest (Art. 6(1)(f) GDPR).</li>
     </ul>
-
-    <h2>How long it is kept</h2>
-    <ul>
-      <li>
-        A game started but never submitted is deleted after
-        <strong>2 hours</strong>.
-      </li>
-      <li>
-        The run log is deleted after <strong>7 days</strong>. The leaderboard
-        entry stays; the record of how you played it does not.
-      </li>
-      <li>
-        The leaderboard entry itself, meaning the name, score, level, duration
-        and date, stays until you ask for it to go.
-      </li>
-      <li>
-        The <code>_bnet_uid</code> cookie lasts 400 days, counted again from each
-        score you submit.
-      </li>
-      <li>
-        Web server logs are rotated and deleted as they age. The summary built
-        from them is kept, and it holds counts rather than addresses.
-      </li>
-    </ul>
-
-    <h2 id="logs">Server logs and hosting</h2>
-    <p>
-      The site runs on a server rented from Hetzner Online GmbH in Germany, which
-      acts as a processor under Art. 28 GDPR. Your requests reach that server, so
-      Hetzner handles them in passing. Nothing is transferred outside the EU.
-    </p>
-    <p>
-      The web server keeps an access log, so I can see roughly how many people
-      visit and which pages they read. Each line holds the time, the page
-      requested and how, the response status and size, your browser's user agent,
-      the page you followed a link from if there was one, and the network the
-      request came from.
-    </p>
-    <p>
-      <strong>That last part is shortened before it is written.</strong> An
-      address is cut back to its network block: the last part of an IPv4 address
-      becomes zero, and an IPv6 address keeps only its site prefix. No full
-      address reaches this log. What is left cannot pick out a household, but it
-      is enough to say which country a visit came from, which is all it is used
-      for.
-    </p>
-    <p>
-      Those files are rotated and deleted as they age. What outlasts them is a
-      summary of pages, days, browsers and countries, with no addresses in it. It
-      is not published; it sits behind a password and only I see it. The basis is
-      Art. 6(1)(f) GDPR: knowing whether anyone reads the thing, and noticing
-      when the site is under attack.
-    </p>
-    <p>
-      No analytics script is involved in any of this. Nothing is added to the
-      pages, nothing is stored on your device, and nothing is sent to another
-      company. It is the server writing down requests it had to answer anyway.
-    </p>
-    <p>
-      The game's API keeps no request log of its own, because that one would have
-      recorded full addresses and the log above already covers the same requests.
-      It does note that a session was created, and the name and score of a
-      submitted run. Separately, the firewall records connections it turns away,
-      and those entries do hold the full address. That is the one place on the
-      server that keeps one, and it covers refused connections rather than visits
-      to the site.
-    </p>
 
     <h2>Your rights</h2>
     <p>
-      You can ask for your data (Art. 15), have it corrected (Art. 16) or erased
-      (Art. 17), have its processing restricted (Art. 18), receive it in a
-      portable form (Art. 20), and object to processing based on legitimate
-      interests (Art. 21). Where something rests on consent, you can withdraw it
-      at any time without affecting what was lawful before.
+      You can ask to see, correct, delete or export your data, object to its
+      processing, withdraw consent, and complain to a data protection authority
+      (Art. 15–21 GDPR).
     </p>
     <p>
-      For a leaderboard entry you can skip all of that and do it yourself. Your
-      own row carries a <strong>Remove</strong> button, which deletes every run
-      you have submitted, with no email and no waiting. You are also free to
-      complain to a data protection supervisory authority, which in Germany is
-      the one for the federal state the controller is established in.
+      To delete your scores, use the <strong>Remove</strong> button on your row.
+      It relies on the cookie, so do this before clearing your browser data. If
+      the cookie is already gone, email me and I'll remove them by hand.
     </p>
 
-    <h3 id="unidentified">If the identifier is gone</h3>
     <p>
-      That cookie is the only thing linking you to an entry. There is no account
-      and no address on file, so once it has been cleared or has expired, the
-      Remove button can no longer find your row. Art. 11 GDPR covers this: a
-      controller who cannot identify the person behind the data does not have to
-      start collecting extra details so that it could.
-    </p>
-    <p>
-      Email me instead, with whatever you remember about the run. I check these
-      by hand.
-    </p>
-
-    <h2>Doing it yourself</h2>
-    <p>
-      Clearing site data for brutenis.net in your browser removes everything in
-      the first section, including the identifier.
-    </p>
-    <p>
-      <strong>Scores first, though.</strong> The Remove button works by
-      recognising the identifier in your browser, so clearing that first takes
-      the button with it. Remove the entry, then clear whatever you like. If you
-      have already done it the other way round, see
-      <a href="#unidentified">if the identifier is gone</a> above.
-    </p>
-
-    <h2>Changes</h2>
-    <p>
-      This page lives in the site's source code, so its history is public in the
-      <a href="https://github.com/LiquidFun/brutenis.net">repository</a>. Last
-      updated: {lastUpdated}.
+      Last updated: {lastUpdated}.
+      <a href="https://github.com/LiquidFun/brutenis.net">Full history on GitHub</a>.
     </p>
   </div>
 </BaseLayout>
