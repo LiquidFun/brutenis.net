@@ -21,6 +21,7 @@ const rest = projects.filter((p) => !p.data.featured);
         tags={project.data.tags}
         slug={project.id}
         basePath="/projects"
+        href={project.data.href}
         links={project.data.links}
         stars={project.data.stars}
         thumbnail={project.data.thumbnail}

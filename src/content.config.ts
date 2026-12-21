@@ -56,6 +56,8 @@ const projectGameSchema = z.object({
   date: z.coerce.date(),
   tags: z.array(z.string()).default([]),
   thumbnail: z.string().optional(),
+  /** A page of this site the card opens instead of the entry's detail page. */
+  href: z.string().optional(),
   stars: z.number().optional(),
   links: linksSchema,
   media: mediaSchema,

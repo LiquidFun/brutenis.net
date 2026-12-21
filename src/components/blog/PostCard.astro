@@ -18,11 +18,9 @@ interface Props {
   meta?: string;
   /** Overrides the colour normally derived from the first tag. */
   color?: YarnColorName;
-  /** For a destination outside this Astro site (e.g. /chult/): a full page load, not a view transition. */
-  reload?: boolean;
 }
 
-const { title, description, pubDate, tags, slug, heroImage, href, meta, color, reload } = Astro.props;
+const { title, description, pubDate, tags, slug, heroImage, href, meta, color } = Astro.props;
 
 const formattedDate = pubDate?.toLocaleDateString("en-US", {
   year: "numeric",
@@ -41,7 +39,7 @@ const colorClass = color
 <article class:list={["post-card", "clickable-card", colorClass]} data-tags={tags.join(",")}>
   <div class="post-card-inner">
     <div class="post-card-content">
-      <a href={target} class="card-main-link" data-astro-reload={reload || undefined}>
+      <a href={target} class="card-main-link">
         <h2 class="text-2xl font-heading font-bold text-text-charcoal mb-1">
           {title}
         </h2>

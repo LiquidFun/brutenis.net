@@ -11,7 +11,7 @@ interface ParsedEntry {
   title: string;
   description: string;
   imgUrl: string;
-  repo: string | null; // owner/repo extracted from github href, null for non-github links
+  repo: string | null; // owner/repo from a github href or a data-repo attribute, null otherwise
   playUrl: string | null; // data-play attribute for embeddable games
 }
 
@@ -43,11 +43,15 @@ function parseSection(readmeHtml: string, sectionTitle: string): ParsedEntry[] {
     const name = titleParts[0].trim();
     const rest = titleParts.slice(1).join(" - ").trim();
 
-    // Extract repo from github URL
+    // Extract repo from github URL, or from data-repo for a tile that links
+    // somewhere else but still has a repo behind it
     const repoMatch = href.match(
       /github\.com\/([^/]+\/[^/]+)/,
     );
-    const repo = repoMatch ? repoMatch[1].replace(/\/$/, "") : null;
+    const repoAttrMatch = extraAttrs.match(/data-repo="([^"]+)"/);
+    const repo = repoMatch
+      ? repoMatch[1].replace(/\/$/, "")
+      : repoAttrMatch ? repoAttrMatch[1] : null;
 
     // Extract data-play attribute
     const playMatch = extraAttrs.match(/data-play="([^"]+)"/);
@@ -264,7 +268,7 @@ export function githubProfileLoader(options: {
 }): Loader {
   return {
     name: `github-profile-loader-${options.section}`,
-    async load({ store, logger, parseData }) {
+    async load({ store, logger, parseData, config }) {
       // 1. Fetch profile README
       let readmeText: string;
       try {
@@ -321,15 +325,20 @@ export function githubProfileLoader(options: {
           tags.push("gamejam");
         }
 
-        // Build links
+        // Build links. A tile that links to a page of this site (the journal at
+        // /chult/) makes the card open that page instead of a detail page.
         const links: Record<string, string> = {};
+        let href: string | undefined;
         if (entry.repo) {
           links.github = `https://github.com/${entry.repo}`;
         }
         if (entry.href && !entry.href.includes("github.com")) {
           // Non-github link (e.g. Play Store)
+          const url = new URL(entry.href, config.site);
           if (entry.href.includes("play.google.com")) {
             links["play store"] = entry.href;
+          } else if (config.site && url.origin === new URL(config.site).origin) {
+            href = url.pathname + url.search + url.hash;
           } else {
             links.live = entry.href;
           }
@@ -350,6 +359,7 @@ export function githubProfileLoader(options: {
             date: repoMeta.createdAt,
             tags,
             thumbnail,
+            href,
             links,
             stars: repoMeta.stars,
             media: [],

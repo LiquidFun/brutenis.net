@@ -10,12 +10,17 @@ interface Props {
   tags: string[];
   slug: string;
   basePath: string;
+  /**
+   * A page outside this Astro site (e.g. /chult/) to open instead of
+   * <basePath>/<slug>: a full page load, not a view transition.
+   */
+  href?: string;
   thumbnail?: string;
   stars?: number;
   links?: { github?: string; live?: string; play?: string; itch?: string; docs?: string };
 }
 
-const { title, description, date, tags, slug, basePath, thumbnail, stars, links = {} } = Astro.props;
+const { title, description, date, tags, slug, basePath, href, thumbnail, stars, links = {} } = Astro.props;
 
 const formattedDate = date.toLocaleDateString("en-US", {
   year: "numeric",
@@ -34,7 +39,7 @@ const linkEntries = Object.entries(links)
 <article class:list={["project-card", "clickable-card", colorClass]}>
   <div class="project-card-inner">
     <div class="project-card-content">
-      <a href={`${basePath}/${slug}`} class="card-main-link mb-2">
+      <a href={href ?? `${basePath}/${slug}`} class="card-main-link mb-2" data-astro-reload={href ? true : undefined}>
         <h2 class="text-xl font-heading font-bold text-text-charcoal transition-colors hover:text-yarn-purple">
           {title}
         </h2>
