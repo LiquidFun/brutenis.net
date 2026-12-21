@@ -333,20 +333,44 @@ const EAGER_COVERS = 6;
     position: relative;
   }
 
-  /* Exactly over the photo, cropped the same way: both are the same size. */
+  /* Registered so it can be transitioned: a gradient itself cannot be. */
+  @property --peek-radius {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+  }
+
+  /* Exactly over the photo, cropped the same way: both are the same size.
+     Seen through a circle that fades out over its last 1.5rem, centred on the
+     corner icon — its 0.6rem offset plus half its 2.1rem width. At the initial
+     radius of 0 none of it shows. */
   .photo-item .photo-item-reveal {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    opacity: 0;
-    transition: opacity 0.2s ease;
+    mask-image: radial-gradient(
+      circle at 1.65rem 1.65rem,
+      #000 calc(var(--peek-radius) - 1.5rem),
+      transparent var(--peek-radius)
+    );
+    transition: --peek-radius 0.4s ease;
     pointer-events: none;
   }
 
+  /* A glimpse in the corner while the tile is hovered, once @scripts/photos/peek
+     has the partner loaded. Hover-capable screens only: a touchscreen keeps
+     :hover on whatever was last tapped. */
+  @media (hover: hover) {
+    .photo-item-ready:hover:not(.photo-item-peeking) .photo-item-reveal {
+      --peek-radius: 4rem;
+    }
+  }
+
+  /* Out past the far corner of any tile, so it spreads over the whole photo. */
   .photo-item-peeking .photo-item-reveal {
-    opacity: 1;
+    --peek-radius: 150vmax;
   }
 
   /* Top left: the watermark has the bottom right. Styled like the lightbox

@@ -4,8 +4,10 @@
  * lightbox's slider does at full size. On a touchscreen, where nothing hovers,
  * tapping the icon flips between the two instead of opening the viewer.
  *
- * The partner is only fetched the first time it is asked for; until then its
- * <img> carries no source at all.
+ * The partner is only fetched once the pointer is on its tile; until then its
+ * <img> carries no source at all. Once it has arrived, the corner shows a
+ * glimpse of it while the tile is hovered, so the icon reads as ready before
+ * it is reached.
  */
 
 let cleanups: (() => void)[] = [];
@@ -19,14 +21,24 @@ export function initPeek(): void {
     const shown = item.querySelector<HTMLImageElement>("img:not(.photo-item-reveal)");
     if (!reveal) continue;
 
+    const load = () => {
+      if (reveal.srcset) return;
+      // The grid has set the shown photo's exact display width by now, so
+      // the partner picks the same rendition.
+      reveal.sizes = shown?.sizes ?? "";
+      reveal.srcset = reveal.dataset.srcset ?? "";
+      // A failed load just goes without the glimpse.
+      reveal.decode().then(
+        () => item.classList.add("photo-item-ready"),
+        () => {},
+      );
+    };
     const peek = (on: boolean) => {
-      if (on && !reveal.srcset) {
-        // The grid has set the shown photo's exact display width by now, so
-        // the partner picks the same rendition.
-        reveal.sizes = shown?.sizes ?? "";
-        reveal.srcset = reveal.dataset.srcset ?? "";
-      }
+      if (on) load();
       item.classList.toggle("photo-item-peeking", on);
+    };
+    const onItemEnter = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") load();
     };
     const onEnter = (e: PointerEvent) => {
       if (e.pointerType === "mouse") peek(true);
@@ -42,10 +54,12 @@ export function initPeek(): void {
       if (!matchMedia("(hover: hover)").matches) peek(!item.classList.contains("photo-item-peeking"));
     };
 
+    item.addEventListener("pointerenter", onItemEnter);
     icon.addEventListener("pointerenter", onEnter);
     icon.addEventListener("pointerleave", onLeave);
     icon.addEventListener("click", onClick);
     cleanups.push(() => {
+      item.removeEventListener("pointerenter", onItemEnter);
       icon.removeEventListener("pointerenter", onEnter);
       icon.removeEventListener("pointerleave", onLeave);
       icon.removeEventListener("click", onClick);
