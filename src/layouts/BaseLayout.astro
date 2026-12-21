@@ -148,20 +148,24 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         </a>
         <div class="nav-links flex gap-0 sm:gap-1 items-center flex-wrap justify-center sm:justify-start">
           {/*
-            No Blog, CTF or Leaderboard tab. The home page *is* the blog listing,
-            so the logo already leads there; the writeups are reachable as a
-            single entry in that listing, and the leaderboard belongs to the yarn
-            easter-egg rather than to the site's contents — it is linked from the
-            game-over overlay, the footer and the About page. `extra` lists the
-            extra paths a tab should light up for.
+            Blog only from sm up. The home page *is* the blog listing, so the
+            logo already leads there, and on a phone, where the links share a
+            narrow row under the logo, that is enough; in the desktop row there
+            is room to name it. No CTF or Leaderboard tab: the writeups are
+            reachable as a single entry in the blog listing, and the leaderboard
+            belongs to the yarn easter-egg rather than to the site's contents —
+            it is linked from the game-over overlay, the footer and the About
+            page. `extra` lists the extra paths a tab should light up for, so
+            the home page and /ctf still show as Blog.
           */}
           {[
+            { href: "/blog", label: "Blog", extra: ["/", "/ctf"], desktopOnly: true },
             { href: "/projects", label: "Projects", extra: [] },
             { href: "/games", label: "Games", extra: [] },
             { href: "/photography", label: "Photography", extra: [] },
             { href: "/about", label: "About", extra: [] },
-          ].map(({ href, label, extra }) => (
-            <a href={href} class:list={["nav-link", { "nav-link-active": Astro.url.pathname.startsWith(href) || extra.some((p) => p === "/" ? Astro.url.pathname === "/" : Astro.url.pathname.startsWith(p)) }]}>{label}</a>
+          ].map(({ href, label, extra, desktopOnly }) => (
+            <a href={href} class:list={["nav-link", { "max-sm:hidden": desktopOnly, "nav-link-active": Astro.url.pathname.startsWith(href) || extra.some((p) => p === "/" ? Astro.url.pathname === "/" : Astro.url.pathname.startsWith(p)) }]}>{label}</a>
           ))}
         </div>
       </div>
@@ -590,8 +594,8 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
   /* Under ~1150px the nav row cannot fit the logo, the links, the "Disable Game"
      hint and the score at once, and the button would drop onto a second line
      mid-game. Drop the hint (the × and the tooltip still say what a click does)
-     and the row survives down to ~1050. !important because the game script sets
-     these spans' display inline.
+     and the row survives down to ~1070 (~1000 without the Blog tab). !important
+     because the game script sets these spans' display inline.
 
      This threshold tracked the nav's width as tabs were added — out to 1250px
      for "Photos" and 1500px for "Photography" — but dropping the CTF and
